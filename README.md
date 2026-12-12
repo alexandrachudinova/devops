@@ -30,8 +30,8 @@
 * расчёт стоимости.
 
 **Полезные ссылки:**
-* [Репозиторий SourceCraft]: https://github.com/alexandrachudinova/devops/
-* [Папка с видео и паспортом]:https://disk.yandex.ru/d/WYlAr80MS26D6A
+* Репозиторий SourceCraft: https://github.com/alexandrachudinova/devops/
+* Папка с видео и паспортом: https://disk.yandex.ru/d/WYlAr80MS26D6A
 
 ---
 

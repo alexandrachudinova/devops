@@ -1,0 +1,32 @@
+name: Convert Markdown to PDF
+
+on:
+  push:
+    branches:
+      - main # Замените на master, если ваша основная ветка называется иначе
+    paths:
+      - '**.md' # Запускать только при изменении .md файлов
+
+permissions:
+  contents: write # Права для сохранения готовых PDF обратно в репозиторий
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачивание кода репозитория
+        uses: actions/checkout@v4
+
+      - name: Конвертация Markdown в PDF
+        uses: baileyjm02/markdown-to-pdf@v1
+        with:
+          input_dir: . # Искать .md файлы во всех папках проекта
+          output_dir: pdf # Сохранять готовые PDF в папку pdf/
+          extend_default_theme: true
+
+      - name: Сохранение PDF в репозиторий
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add pdf/
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Автосборка PDF из Markdown [skip ci]" && git push)

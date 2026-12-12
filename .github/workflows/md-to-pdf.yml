@@ -1,30 +1,31 @@
 name: Convert Markdown to PDF
 
 on:
+  workflow_dispatch: # Добавляет кнопку ручного запуска во вкладке Actions
   push:
     branches:
-      - main # Замените на master, если ваша основная ветка называется иначе
+      - master # Исправлено на вашу ветку master
     paths:
-      - '**.md' # Запускать только при изменении .md файлов
+      - '**.md'
 
 permissions:
-  contents: write # Права для сохранения готовых PDF обратно в репозиторий
+  contents: write
 
 jobs:
   convert:
     runs-on: ubuntu-latest
     steps:
-      - name: Скачивание кода репозитория
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Конвертация Markdown в PDF
+      - name: Convert Markdown to PDF
         uses: baileyjm02/markdown-to-pdf@v1
         with:
-          input_dir: . # Искать .md файлы во всех папках проекта
-          output_dir: pdf # Сохранять готовые PDF в папку pdf/
+          input_dir: .
+          output_dir: pdf
           extend_default_theme: true
 
-      - name: Сохранение PDF в репозиторий
+      - name: Commit PDF files
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"

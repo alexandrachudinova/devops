@@ -1,10 +1,10 @@
 name: Convert Markdown to PDF
 
 on:
-  workflow_dispatch: # Добавляет кнопку ручного запуска во вкладке Actions
+  workflow_dispatch:
   push:
     branches:
-      - master # Исправлено на вашу ветку master
+      - master
     paths:
       - '**.md'
 
@@ -17,6 +17,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
 
       - name: Convert Markdown to PDF
         uses: baileyjm02/markdown-to-pdf@v1
@@ -27,7 +30,7 @@ jobs:
 
       - name: Commit PDF files
         run: |
-          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.email "41898282+github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
           git add pdf/
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Автосборка PDF из Markdown [skip ci]" && git push)
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Автосборка PDF из Markdown [skip ci]" && git push origin HEAD:master)

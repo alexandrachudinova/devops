@@ -22,17 +22,30 @@ provider "yandex" {
   zone      = var.zone
 }
 
+locals {
+  # Число стендов = число ключей: один стенд на один ключ.
+  stand_count = length(var.ssh_public_keys)
+
+  # Что попадает в metadata ssh-keys стенда N: ключ студента N (+ ключ преподавателя).
+  ssh_keys = [
+    for key in var.ssh_public_keys : join("\n", compact([
+      "student:${key}",
+      var.teacher_ssh_public_key == "" ? "" : "teacher:${var.teacher_ssh_public_key}",
+    ]))
+  ]
+}
+
 data "yandex_compute_image" "ubuntu" {
   family = "ubuntu-2204-lts"
 }
 
 resource "yandex_vpc_network" "lab" {
-  count = var.stand_count
+  count = local.stand_count
   name  = "netlab-${count.index + 1}"
 }
 
 resource "yandex_vpc_subnet" "public" {
-  count          = var.stand_count
+  count          = local.stand_count
   name           = "netlab-${count.index + 1}-public"
   zone           = var.zone
   network_id     = yandex_vpc_network.lab[count.index].id
@@ -40,7 +53,7 @@ resource "yandex_vpc_subnet" "public" {
 }
 
 resource "yandex_vpc_subnet" "private" {
-  count          = var.stand_count
+  count          = local.stand_count
   name           = "netlab-${count.index + 1}-private"
   zone           = var.zone
   network_id     = yandex_vpc_network.lab[count.index].id
@@ -48,7 +61,7 @@ resource "yandex_vpc_subnet" "private" {
 }
 
 resource "yandex_vpc_security_group" "public" {
-  count      = var.stand_count
+  count      = local.stand_count
   name       = "netlab-${count.index + 1}-sg-public"
   network_id = yandex_vpc_network.lab[count.index].id
 
@@ -64,17 +77,31 @@ resource "yandex_vpc_security_group" "public" {
 }
 
 resource "yandex_vpc_security_group" "private" {
-  count      = var.stand_count
+  count      = local.stand_count
   name       = "netlab-${count.index + 1}-sg-private"
   network_id = yandex_vpc_network.lab[count.index].id
 
   # Базовое состояние: в приватный сегмент можно только по SSH из публичного.
-  # Остальные правила студент добавляет сам в ходе задания.
   ingress {
     protocol          = "TCP"
     port              = 22
     security_group_id = yandex_vpc_security_group.public[count.index].id
   }
+
+  # Правило студента применяет преподаватель: номер стенда добавляется
+  # в rule_applied_stands, затем terraform apply. Студент SG не меняет.
+  # Эталонное правило: источник — группа безопасности bastion,
+  # направление — входящее, протокол TCP, порт 8080. Порт 8000 не открывается.
+  dynamic "ingress" {
+    for_each = contains(var.rule_applied_stands, count.index + 1) ? [1] : []
+    content {
+      description       = "Правило студента: TCP 8080 из публичного сегмента"
+      protocol          = "TCP"
+      port              = 8080
+      security_group_id = yandex_vpc_security_group.public[count.index].id
+    }
+  }
+
   egress {
     protocol       = "ANY"
     v4_cidr_blocks = ["10.10.0.0/16"]
@@ -82,7 +109,7 @@ resource "yandex_vpc_security_group" "private" {
 }
 
 resource "yandex_compute_instance" "bastion" {
-  count       = var.stand_count
+  count       = local.stand_count
   name        = "netlab-${count.index + 1}-bastion"
   platform_id = "standard-v3"
 
@@ -106,13 +133,13 @@ resource "yandex_compute_instance" "bastion" {
     preemptible = true
   }
   metadata = {
-    ssh-keys = "student:${var.ssh_public_key}"
+    ssh-keys = local.ssh_keys[count.index]
   }
   labels = { project = "netlab", purpose = "teaching" }
 }
 
 resource "yandex_compute_instance" "app" {
-  count       = var.stand_count
+  count       = local.stand_count
   name        = "netlab-${count.index + 1}-app"
   platform_id = "standard-v3"
 
@@ -136,7 +163,7 @@ resource "yandex_compute_instance" "app" {
     preemptible = true
   }
   metadata = {
-    ssh-keys = "student:${var.ssh_public_key}"
+    ssh-keys = local.ssh_keys[count.index]
   }
   labels = { project = "netlab", purpose = "teaching" }
 }

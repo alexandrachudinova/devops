@@ -1,8 +1,0 @@
-terraform.tfvars
-*.tfstate
-*.tfstate.*
-.terraform/
-plan.out
-*.pem
-id_*
-!*.pub

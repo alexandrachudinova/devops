@@ -1,0 +1,18 @@
+# Удалённое хранилище состояния (для рабочего режима на 15 стендов).
+# Чтобы включить: создайте бакет в Object Storage, впишите его имя ниже,
+# переименуйте файл в backend.tf и выполните terraform init -migrate-state.
+# Ключи доступа передаются через AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+
+terraform {
+  backend "s3" {
+    endpoints = { s3 = "https://storage.yandexcloud.net" }
+    bucket    = "netlab-tfstate-CHANGE-ME"
+    key       = "netlab/terraform.tfstate"
+    region    = "ru-central1"
+
+    skip_region_validation      = true
+    skip_credentials_validation = true
+    skip_requesting_account_id  = true
+    skip_s3_checksum            = true
+  }
+}
